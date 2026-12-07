@@ -3,7 +3,7 @@
 // {id, error, refused}, where `refused` marks a bridge.Refused: a message for the reader.
 import { loadPyodide } from "./vendor/pyodide-314.0.7/pyodide.mjs";
 
-const ENGINE_WHEEL = "vendor/pseudonimizzatore_legale-0.8.0-py3-none-any.whl";
+const ENGINE_WHEEL = "vendor/pseudonimizzatore_legale-0.8.2-py3-none-any.whl";
 const PDF_WHEEL = "vendor/pypdf-7.1.1-py3-none-any.whl";
 const url = (path) => new URL(path, import.meta.url).href;
 const quiet = { messageCallback: () => {} };
@@ -25,7 +25,8 @@ const ready = start();
 
 const calls = {
   ready: () => true,
-  review: ({ bridge }, raw, state, sanitize, action) => bridge.review(raw, state, sanitize, action),
+  review: ({ bridge }, raw, state, sanitize, action, options = "null") =>
+    bridge.review(raw, state, sanitize, action, options),
   async pdf_text({ pyodide, bridge }, buffer) {
     await pyodide.loadPackage(url(PDF_WHEEL), quiet);
     return bridge.pdf_text(pyodide.toPy(new Uint8Array(buffer)));

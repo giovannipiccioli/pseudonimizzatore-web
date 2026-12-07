@@ -2,7 +2,8 @@
 // the document never leaves the device and a long one never freezes the page. Python
 // is reached through bridge.py only:
 //
-//   review(raw, stateJson, sanitize, actionJson) -> resultJson      docx_text(bytes) -> text
+//   review(raw, stateJson, sanitize, actionJson, optionsJson) -> resultJson
+//   docx_text(bytes) -> text
 //   pdf_text(bytes) -> resultJson
 //   docx_pseudonymized(bytes, redactionsJson) -> bytes  docx_bytes(text) -> bytes
 //
@@ -35,7 +36,7 @@ const describe = {
   ignore: (a) => `Ignorato: «${a.text}»`,
 };
 
-let doc = null;         // { name, raw, docx, pdfNote }
+let doc = null;         // { name, raw, docx, pdfNote, options }
 let initialState = null;
 let actions = [];       // { command, state } after each accepted correction
 let past = [];
@@ -138,6 +139,7 @@ function showName(name) {
 function enableOpening(enabled) {
   $("open").disabled = $("example").disabled = !enabled;
   $("source-text").readOnly = !enabled;
+  $("redaction-options").disabled = !enabled;
   updateComposer();
 }
 
@@ -148,7 +150,11 @@ function showReview(visible) {
 
 async function openText(name, raw, { docx = null, pdfNote = "" } = {}) {
   if (!raw.trim()) return status(`${name} non contiene testo.`, "error");
-  doc = { name, raw, docx, pdfNote };
+  const options = {
+    keep_roles: [],
+    ...Object.fromEntries(Array.from($("redaction-options").elements, ({ name, checked }) => [name, checked])),
+  };
+  doc = { name, raw, docx, pdfNote, options };
   actions = [];
   past = [];
   future = [];
@@ -200,7 +206,8 @@ async function analyse(prefix = [], commands = [], onSuccess = () => {}) {
     // Only selective undo needs more than one pass. Keep the last successful
     // review intact if the engine refuses a selection or processing fails.
     for (const command of commands.length ? commands : [null]) {
-      answer = JSON.parse(await call("review", doc.raw, JSON.stringify(state), !doc.docx, JSON.stringify(command)));
+      answer = JSON.parse(await call("review", doc.raw, JSON.stringify(state), !doc.docx,
+                                     JSON.stringify(command), JSON.stringify(doc.options)));
       if (id !== latest) return;
       state = answer.state;
       if (answer.applied) {
@@ -763,7 +770,7 @@ $("new-document").onclick = () => {
   result = doc = draft = initialState = null;
   actions = []; past = []; future = []; items = []; cursor = null;
   for (const id of ["document", "findings", "redacted", "kept", "warnings", "edits"]) $(id).replaceChildren();
-  $("source-text").value = "";
+  $("composer").reset();
   hideMenu();
   showName(null);
   showReview(false);

@@ -41,7 +41,7 @@ def test_worker_loads_the_same_wheel_as_the_bridge_tests(package):
     assert f'"vendor/{wheel.name}"' in (root / "worker.js").read_text()
 
 
-def test_first_pass_and_state_replay_use_the_web_judge_policy():
+def test_first_pass_and_state_replay_use_the_bridge_default_judge_policy():
     config = Config(keep_roles=("giudice",))
     for text in (TEXT, SIGNED, "Nato a Roma. Tribunale di Roma.", "Nessun dato."):
         first = run(text=text)
@@ -52,6 +52,49 @@ def test_first_pass_and_state_replay_use_the_web_judge_policy():
     shown = {TEXT[d["start"]:d["end"]]: d for d in run()["decisions"]}
     assert shown["Carlo Verdi"]["action"] == "keep"
     assert shown["Mario Rossi"]["tag"] == "Nominativo_1"
+
+
+STANDALONE_OPTIONS = {
+    "keep_roles": [], "redact_people": True, "companies": True, "redact_other_data": True,
+}
+CATEGORY_TEXT = (
+    "Il sig. Mario Rossi, C.F. RSSMRA80A01H501U, ricorre contro Alfa S.r.l.\n"
+    "Giudice: dott. Carlo Verdi. R.G. 17382/2023."
+)
+
+
+@pytest.mark.parametrize("redact_people", [True, False])
+@pytest.mark.parametrize("companies", [True, False])
+@pytest.mark.parametrize("redact_other_data", [True, False])
+def test_standalone_categories_apply_independently_and_replay(redact_people, companies, redact_other_data):
+    options = json.dumps({**STANDALONE_OPTIONS, "redact_people": redact_people,
+                          "companies": companies, "redact_other_data": redact_other_data})
+    result = json.loads(review(CATEGORY_TEXT, options_json=options))
+    for value, redacted in (
+        ("Mario Rossi", redact_people), ("Carlo Verdi", redact_people),
+        ("Alfa S.r.l.", companies), ("RSSMRA80A01H501U", redact_other_data),
+    ):
+        assert (value in result["output"]) is not redacted
+    assert "17382/2023" in result["output"]
+    assert not result["findings"]
+    assert json.loads(review(CATEGORY_TEXT, json.dumps(result["state"]), options_json=options)) == result
+
+
+def test_review_and_formatted_export_can_override_unchecked_categories():
+    options = json.dumps({**STANDALONE_OPTIONS, "redact_people": False, "redact_other_data": False})
+    original = docx(p(CATEGORY_TEXT))
+    raw = docx_text(original)
+    first = json.loads(review(raw, sanitize=False, options_json=options))
+    state = first["state"]
+    for group, field, value in (("people", "name", "Carlo Verdi"), ("data", "value", "RSSMRA80A01H501U")):
+        row = next(row for row in state[group] if row[field] == value)
+        command = json.dumps({"type": "redact", "id": row["id"]})
+        result = json.loads(review(raw, json.dumps(state), False, command, options))
+        assert result["applied"] and value not in result["output"]
+        state = result["state"]
+    redactions = [[d["start"], d["end"], d["tag"]] for d in result["decisions"] if d["action"] == "redact"]
+    assert docx_text(docx_pseudonymized(original, json.dumps(redactions))) == result["output"]
+    assert "Mario Rossi" in result["output"]
 
 
 def test_global_keep_and_undo_preserve_other_tags():

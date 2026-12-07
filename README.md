@@ -59,22 +59,25 @@ The text appears on the left with three kinds of highlight:
 | highlight | meaning |
 |---|---|
 | **yellow**, with a small tag | will be replaced by that tag: `Ferruccio Malaspina` → `Nominativo_1` |
-| **green** | recognised and kept on purpose: the judges in their role, the case number |
+| **green** | recognised and kept on purpose, for example a case number |
 | **pink**, *da verificare* | the final check is unsure: take a look |
 
 The same person gets the same tag everywhere. "Ferruccio Malaspina" in the heading and "il
 Malaspina" in the body both become `Nominativo_1`, and the sister mentioned by first name
 alone (`Ortensia`) gets the same tag as `Ortensia Vimercati`.
 
-The web app uses the engine’s `keep_roles=("giudice",)` setting for Italian court decisions:
+Under **Cosa pseudonimizzare**, all three options start checked for each new document.
+Uncheck a category before **Analizza testo** to leave it visible during automatic analysis.
+You can still select and redact individual passages during review.
 
-| replaced | kept |
+| Option | What it replaces |
 |---|---|
-| parties, counsel, witnesses and other private persons | judges, named in their role (Presidente, Relatore…) |
-| codici fiscali, VAT numbers of individuals, IBANs and account numbers | public bodies (Agenzia delle Entrate, Comuni…) and their offices' addresses |
-| e-mail and PEC addresses, phone numbers, ID documents, register numbers | case numbers, ECLI and the numbers of acts |
-| dates and places of birth, residence and studio addresses | courts and other place names |
-|  | companies (by default) |
+| **Nomi di persona** | names of parties, counsel, witnesses, judges and other people |
+| **Nomi di società** | detected private company names |
+| **Altri dati personali** | tax codes, VAT numbers, IBANs, account and card numbers, email and PEC addresses, phones, ID documents, registration numbers, plates, birth details and personal addresses |
+
+Public bodies and their offices, procedural references such as case numbers and ECLI,
+and place names outside personal contexts stay visible by default.
 
 The panel on the right lists everything, in five sections:
 

@@ -61,22 +61,25 @@ Il testo compare a sinistra con tre tipi di evidenziazione:
 | evidenziazione | significato |
 |---|---|
 | **gialla**, con una piccola etichetta | sarà sostituita da quell'etichetta: `Ferruccio Malaspina` → `Nominativo_1` |
-| **verde** | riconosciuta e lasciata apposta: i giudici nel loro ruolo, il numero del ricorso |
+| **verde** | riconosciuta e lasciata apposta, per esempio il numero del ricorso |
 | **rosa**, *da verificare* | il controllo finale ha un dubbio: dai un'occhiata |
 
 La stessa persona riceve la stessa etichetta ovunque. «Ferruccio Malaspina» nell'epigrafe e
 «il Malaspina» nella motivazione diventano entrambi `Nominativo_1`, e la sorella citata con il
 solo nome (`Ortensia`) riceve la stessa etichetta di `Ortensia Vimercati`.
 
-Per le sentenze italiane la pagina usa il motore con `keep_roles=("giudice",)`:
+In **Cosa pseudonimizzare**, tutte e tre le opzioni sono selezionate all’apertura di ogni
+nuovo documento. Per lasciare una categoria in chiaro, deselezionala prima di scegliere
+**Analizza testo**. Durante la revisione puoi comunque selezionare e oscurare singoli passi.
 
-| sostituisce | lascia in chiaro |
+| Opzione | Che cosa sostituisce |
 |---|---|
-| parti, difensori, testimoni e altre persone private | i giudici, indicati nel loro ruolo (Presidente, Relatore…) |
-| codici fiscali, partite IVA delle persone, IBAN e numeri di conto | gli enti pubblici (Agenzia delle Entrate, Comuni…) e gli indirizzi dei loro uffici |
-| indirizzi e-mail e PEC, telefoni, documenti di identità, numeri di iscrizione ad albi | i numeri di ruolo, l'ECLI e i numeri degli atti |
-| date e luoghi di nascita, indirizzi di residenza e di studio | i tribunali e gli altri nomi di luogo |
-|  | le società (di norma) |
+| **Nomi di persona** | nomi di parti, difensori, testimoni, giudici e altre persone |
+| **Nomi di società** | nomi di società private riconosciute |
+| **Altri dati personali** | codici fiscali, partite IVA, IBAN, numeri di conto e di carta, e-mail e PEC, telefoni, documenti, numeri di iscrizione, targhe, dati di nascita e indirizzi personali |
+
+Gli enti pubblici e i loro uffici, i riferimenti processuali come i numeri di ruolo e
+l’ECLI, e i nomi di luogo fuori dai contesti personali restano in chiaro per impostazione predefinita.
 
 Il pannello a destra elenca tutto, in cinque sezioni:
 

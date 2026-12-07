@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
 <title>Pseudonimizzatore</title>
-<link rel="stylesheet" href="app.css?v=10">
-<script type="module" src="app.js?v=6"></script>
+<link rel="stylesheet" href="app.css?v=11">
+<script type="module" src="app.js?v=7"></script>
 </head>
 <body>
 <a class="skip-link" href="#workspace">Vai al documento</a>
@@ -34,10 +34,18 @@
           <button id="redo" type="button" disabled><span aria-hidden="true">↷</span> Ripeti</button>
         </div>
       </div>
-      <form id="composer">
+      <form id="composer" autocomplete="off">
         <label for="source-text">Testo da analizzare</label>
         <textarea id="source-text" rows="13" spellcheck="false" autocomplete="off"
           placeholder="Inserire o incollare il testo, oppure trascinare un documento"></textarea>
+        <fieldset id="redaction-options" disabled>
+          <legend>Cosa pseudonimizzare</legend>
+          <div class="category-options">
+            <label><input type="checkbox" name="redact_people" checked> Nomi di persona</label>
+            <label><input type="checkbox" name="companies" checked> Nomi di società</label>
+            <label><input type="checkbox" name="redact_other_data" checked> Altri dati personali</label>
+          </div>
+        </fieldset>
         <div class="source-actions">
           <button id="analyse-source" class="primary" type="submit" disabled>Analizza testo</button>
           <label class="file-picker">

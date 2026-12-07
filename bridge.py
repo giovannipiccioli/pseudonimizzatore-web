@@ -1,6 +1,6 @@
 """The only Python the page calls:
 
-    review(raw, state_json, sanitize, action_json) -> result_json    analyse, render and verify one document
+    review(raw, state_json, sanitize, action_json, options_json) -> result_json
     pdf_text(data) -> result_json                   text and empty page numbers
     docx_text(data) -> str                              the text of a .docx (needs lxml)
     docx_pseudonymized(data, redactions_json) -> bytes  that .docx with the tags in place
@@ -257,13 +257,20 @@ def partial_keeps(decisions) -> list[dict]:
     return warnings
 
 
-def review(raw: str, state_json: str = "null", sanitize: bool = True, action_json: str = "null") -> str:
+REVIEW_OPTIONS = ("companies", "keep_roles", "redact_people", "redact_other_data")
+
+
+def review(raw: str, state_json: str = "null", sanitize: bool = True, action_json: str = "null",
+           options_json: str = "null") -> str:
     """Review a document, optionally applying a single correction to its previous state.
 
     All display offsets refer to normalized input. For Word, normalization is disabled
     so the accepted decisions can be written back to the original text runs.
+    `options_json` supplies the standalone page's category choices.
     """
-    config = Config(sanitize=sanitize, keep_roles=("giudice",))
+    options = {key: value for key, value in (json.loads(options_json) or {}).items() if key in REVIEW_OPTIONS}
+    options.setdefault("keep_roles", ("giudice",))
+    config = Config(sanitize=sanitize, **options)
     state, action = json.loads(state_json), json.loads(action_json)
     applied = False
     bulk = None
