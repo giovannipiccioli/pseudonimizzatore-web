@@ -179,48 +179,17 @@ def _apply(state, action, raw, config):
     return True
 
 
-def output_to_input(decisions, start: int, end: int) -> tuple[int, int]:
-    """Map an output span back to the normalized input, through the rendered decisions.
+def input_findings(text: str, review_items) -> list[dict]:
+    """Group overlapping highlights for the page, preserving each actionable range.
 
-    Only redactions change lengths. An end inside a tag maps to the end of what the tag
-    replaced, and a start inside one to its start:
-
-    >>> from types import SimpleNamespace as D
-    >>> rossi = D(start=8, end=19, action="redact", replacement="Nominativo_1")
-    >>> output_to_input([rossi], 0, 7), output_to_input([rossi], 21, 28)
-    ((0, 7), (20, 27))
-    >>> output_to_input([rossi], 8, 13)
-    (8, 19)
-    """
-    def locate(position: int, is_end: bool) -> int:
-        shift = 0
-        for decision in decisions:
-            if decision.action != "redact":
-                continue
-            out_start = decision.start + shift
-            out_end = out_start + len(decision.replacement)
-            inside = (out_start < position <= out_end) if is_end else (out_start <= position < out_end)
-            if inside:
-                return decision.end if is_end else decision.start
-            if position <= out_start:
-                break
-            shift += len(decision.replacement) - (decision.end - decision.start)
-        return position - shift
-
-    return locate(start, False), locate(end, True)
-
-
-def input_findings(text: str, decisions, residuals) -> list[dict]:
-    """Verification findings in input offsets, sorted, with overlapping ones merged.
-
-    ``text`` is the normalized input; each finding's ``text`` is read from it, since
-    that is what the page shows and what the reviewer may add. A finding about the
-    whole document has no span: ``start == end == 0`` and empty ``text``.
+    The engine already maps intact spans to normalized input. An item without
+    an input span is a warning and must never become a selectable replacement.
     """
     mapped = []
-    for finding in residuals:
-        start, end = output_to_input(decisions, finding.start, finding.end)
-        mapped.append({**asdict(finding), "start": start, "end": end, "spans": [(start, end)]})
+    for item in review_items:
+        start, end = item.original_span or (0, 0)
+        mapped.append(dict(start=start, end=end, kind=item.kind, source=item.sources[0],
+                           reason=item.reasons[0], spans=[(start, end)] if end else []))
     merged: list[dict] = []
     for finding in sorted(mapped, key=lambda finding: (finding["start"], -finding["end"])):
         if merged and finding["start"] < merged[-1]["end"]:
@@ -303,7 +272,11 @@ def review(raw: str, state_json: str = "null", sanitize: bool = True, action_jso
         "bulk": bulk,
         "unresolved": report.unresolved,
         "status": report.status,
-        "findings": input_findings(analysis.text, analysis.decisions, report.residuals),
+        "needs_review": report.needs_review,
+        "second_pass_status": report.second_pass_status,
+        "schema_version": report.schema_version,
+        "review_items": [asdict(item) for item in report.review_items],
+        "findings": input_findings(analysis.text, report.review_items),
         "partial_keeps": partial_keeps(analysis.decisions),
         "warnings": report.warnings,
     }, ensure_ascii=False)

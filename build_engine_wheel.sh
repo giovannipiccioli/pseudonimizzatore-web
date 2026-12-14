@@ -5,7 +5,7 @@
 #   ./build_engine_wheel.sh vX.Y.Z   # from a tag or commit of ../anonymizer (release)
 #
 # The engine is built from a copy, so nothing is written into ../anonymizer. Needs a
-# Python with pip and setuptools>=68 (PYTHON, default python3).
+# Python with pip and setuptools>=77.0.3 (PYTHON, default python3).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 engine="$here/../anonymizer"
@@ -22,6 +22,12 @@ else
     find "$tmp" -name __pycache__ -prune -exec rm -rf {} +
 fi
 
-rm -f "$here"/vendor/pseudonimizzatore_legale-*.whl
-"${PYTHON:-python3}" -m pip wheel --quiet --no-deps --no-build-isolation -w "$here/vendor" "$tmp"
+"${PYTHON:-python3}" -m pip wheel --quiet --no-deps --no-build-isolation -w "$tmp/dist" "$tmp"
+# Replace the current wheel only after its successor has built successfully.
+set -- "$tmp"/dist/pseudonimizzatore_legale-*.whl
+[ "$#" -eq 1 ] && [ -f "$1" ] || exit 1
+cp "$1" "$here/vendor/"
+for old in "$here"/vendor/pseudonimizzatore_legale-*.whl; do
+    [ "${old##*/}" = "${1##*/}" ] || rm -f "$old"
+done
 ls "$here"/vendor/pseudonimizzatore_legale-*.whl

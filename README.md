@@ -212,6 +212,12 @@ in a *Web Worker*, so a long document never freezes the page.
    panel rows, the tags, and the points to check, mapped back onto the text you see.
 4. The page draws the highlights and the panel from that JSON.
 
+The page uses version 1.0.0 of the rules engine. It loads no NER weights or ML frameworks.
+The bridge reads `report.review_items` in normalized input coordinates. It
+groups overlapping highlights for display and keeps the individual ranges for
+review. A finding without an input range stays a warning. The returned
+`second_pass_status` is `disabled`.
+
 The browser keeps the engine’s `report.state` in memory for the open document. A rename
 changes the placeholder on one person or data entry. Keeping a single mention or dismissing a
 finding records its quote and surrounding text. The bridge returns the complete state to the
@@ -271,7 +277,8 @@ available to the web app after you rebuild and ship that wheel:
    `pseudonimizzatore-legale` in `../anonymizer`. Use a new engine version for releases.
    For a local trial, omit the tag to build from the engine working tree.
 2. Update `ENGINE_WHEEL` in `worker.js` if the filename changed and update the version
-   and SHA-256 in `VENDOR.md`.
+   and SHA-256 in `VENDOR.md`. Update `THIRD_PARTY_NOTICES.md` and increment the
+   `app.js?v=` value in `index.html`. The worker and Python bridge reuse that value.
 3. Run the bridge tests above and try a document in the browser. Commit the wheel and
    associated changes in this repository when releasing the web app. If the engine's
    public API changed, update `bridge.py` and its tests as part of the same release.

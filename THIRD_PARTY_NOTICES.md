@@ -72,10 +72,10 @@ The page loads `vendor/pypdf-7.1.1-py3-none-any.whl` on PDF import.
 - Licence: `pypdf-7.1.1.dist-info/licenses/LICENSE` in the wheel.
 - Source: [pypdf 7.1.1 on PyPI](https://pypi.org/project/pypdf/7.1.1/).
 
-## pseudonimizzatore-legale 0.8.2: MIT
+## pseudonimizzatore-legale 1.0.0: MIT
 
-`vendor/pseudonimizzatore_legale-0.8.2-py3-none-any.whl`, built from commit
-`433c6bc` of <https://github.com/giovannipiccioli/pseudonimizzatore-legale>.
+`vendor/pseudonimizzatore_legale-1.0.0-py3-none-any.whl`, built from revision
+`0fe6d23d4591ed47f0047b6e88fc5e497af05aa2` of <https://github.com/giovannipiccioli/pseudonimizzatore-legale>.
 
 - Licence: inside the wheel, `LICENSE` and `THIRD_PARTY_NOTICES.md`. The latter covers the
   bundled list of first names and the list of ISTAT comuni, both CC BY 4.0.

@@ -222,6 +222,13 @@ in un *Web Worker*, così un documento lungo non blocca mai la pagina.
    righe del pannello, le etichette e i punti da verificare, riportati sul testo che vedi.
 4. La pagina disegna evidenziazioni e pannello da quel JSON.
 
+La pagina usa la versione 1.0.0 del motore a regole, senza caricare modelli o librerie di
+apprendimento automatico. Il bridge legge `report.review_items` nelle coordinate
+del testo normalizzato. Raggruppa le evidenziazioni sovrapposte e conserva i
+singoli intervalli per la revisione. Una segnalazione senza intervallo resta un
+avviso. `second_pass_status`
+rimane `disabled`.
+
 La pagina conserva in memoria il `report.state` del documento aperto. Una rinomina cambia
 il segnaposto della persona o del dato. Per lasciare in chiaro un solo punto o ignorare una
 segnalazione, il motore registra il passo con il suo contesto. All’analisi successiva riceve
@@ -281,7 +288,8 @@ arrivano all’app web quando ricostruisci e distribuisci quel wheel:
    `pseudonimizzatore-legale` in `../anonymizer`. Usa una nuova versione per le release.
    Per una prova locale, ometti il tag per compilare dalla copia di lavoro del motore.
 2. Aggiorna `ENGINE_WHEEL` in `worker.js` se cambia il nome del file, e aggiorna versione
-   e SHA-256 in `VENDOR.md`.
+   e SHA-256 in `VENDOR.md`. Aggiorna `THIRD_PARTY_NOTICES.md` e incrementa il valore
+   di `app.js?v=` in `index.html`. Il worker e il bridge Python riutilizzano quel valore.
 3. Esegui i test del bridge e prova un documento nel browser. Al rilascio, committa il
    wheel e le modifiche correlate in questa repo. Se è cambiata l’API pubblica del
    motore, aggiorna anche `bridge.py` e i relativi test.

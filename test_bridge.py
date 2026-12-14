@@ -10,9 +10,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from pseudonimizzatore_legale import Config, ResidualFinding, analyze, anonymize, render
+from pseudonimizzatore_legale import Config, ReviewItem, analyze, anonymize, render
 from bridge import (Refused, docx_bytes, docx_pseudonymized, docx_text, input_findings,
-                    output_to_input, partial_keeps, pdf_text, review)
+                    partial_keeps, pdf_text, review)
 
 TEXT = ("Il sig. Mario Rossi, C.F. RSSMRA80A01H501U, ricorre contro Luigi Bianchi, "
         "residente in Via Roma 1, Bari. Giudice: dott. Carlo Verdi.")
@@ -282,24 +282,26 @@ def test_bulk_dismissal_leaves_an_ambiguous_finding_in_the_list():
     assert [c["anchor"]["quote"] for c in bulk["state"]["occurrences"]] == [finding["text"]]
 
 
-# --- output offsets back to input offsets ---------------------------------------------
-
-def redact(start, end, tag):
-    return SimpleNamespace(start=start, end=end, action="redact", replacement=tag)
+# --- engine review items and display coordinates ---------------------------------------
 
 
-def test_output_to_input_through_several_redactions_and_a_keep():
-    text = "Rossi e Bianchi, giudice Verdi, e Neri."
-    decisions = [redact(0, 5, "Nominativo_1"), redact(8, 15, "N_2"),
-                 SimpleNamespace(start=25, end=30, action="keep", replacement=None)]
-    output = "Nominativo_1 e N_2, giudice Verdi, e Neri."
-    for word in ("giudice", "Verdi", "Neri", " e "):
-        out = output.index(word)
-        start, end = output_to_input(decisions, out, out + len(word))
-        assert text[start:end] == word
-    # A span reaching into a tag covers what the tag replaced.
-    assert output_to_input(decisions, 0, 14) == (0, 7)
-    assert output_to_input(decisions, 13, 17) == (6, 15)
+def test_page_uses_the_bundled_rules_engine_even_if_host_requests_a_model():
+    options = {"ner": "never-load-a-model", "ner_mode": "validate"}
+    result = json.loads(review(SIGNED, options_json=json.dumps(options)))
+    assert result["second_pass_status"] == "disabled"
+    assert result["needs_review"]
+    assert result["schema_version"] == anonymize(SIGNED)[1].schema_version
+    assert result == run(text=SIGNED)
+
+
+def test_normalized_coordinates_survive_multiple_tags_and_a_non_bmp_character():
+    text = "📄 Il sig. Mario Rossi, C.F. RSSMRA80A01H501U, firma. Firmato Tizio Caio."
+    result = run(text=text)
+    item, = result["review_items"]
+    assert item["original_span"] != item["output_span"]
+    assert result["text"][slice(*item["original_span"])] == "Firmato Tizio Caio"
+    assert result["output"][slice(*item["output_span"])] == "Firmato Tizio Caio"
+    assert result["findings"][0]["spans"] == [item["original_span"]]
 
 
 def test_findings_are_mapped_into_the_shown_text():
@@ -312,22 +314,23 @@ def test_findings_are_mapped_into_the_shown_text():
         assert result["text"][finding["start"]:finding["end"]] == finding["text"]
 
 
-def finding(start, end, text):
-    return ResidualFinding(start, end, text, "PERSON", "verification:name-shape", "")
+def finding(start, end):
+    return ReviewItem("PERSON", (start, end), None, ("verification:name-shape",), ("name",))
 
 
 def test_overlapping_findings_are_merged():
     text = "Il teste Mario Rossi conferma."
-    merged = input_findings(text, [], [finding(9, 20, "Mario Rossi"), finding(15, 20, "Rossi")])
+    merged = input_findings(text, [finding(9, 20), finding(15, 20)])
     assert [(f["start"], f["end"], f["text"]) for f in merged] == [(9, 20, "Mario Rossi")]
     assert merged[0]["spans"] == [(9, 20), (15, 20)]
-    merged = input_findings(text, [], [finding(12, 20, "io Rossi"), finding(9, 14, "Mario")])
+    merged = input_findings(text, [finding(12, 20), finding(9, 14)])
     assert [(f["start"], f["end"], f["text"]) for f in merged] == [(9, 20, "Mario Rossi")]
 
 
 def test_a_finding_about_the_whole_document_has_no_span():
-    coverage = ResidualFinding(0, 0, "", "DOCUMENT", "verification:coverage", "long document")
-    [result] = input_findings("x", [redact(0, 1, "Dato_1")], [coverage])
+    coverage = ReviewItem("DOCUMENT", None, None, ("verification:coverage",), ("long document",))
+    [result] = input_findings("x", [coverage])
+    assert not result["spans"]
     assert (result["start"], result["end"], result["text"]) == (0, 0, "")
 
 
@@ -625,3 +628,14 @@ def test_a_redacted_word_inside_a_longer_one_is_not_a_leak():
     result, formatted = pseudonymized(docx(p("Il sig. Mario Rossi, nato a Roma il 3 marzo 1970, ricorre."),
                                            styles=styles))
     assert "Luogo_1" in result["output"] and docx_text(formatted) == result["output"]
+
+
+def test_engine_version_and_court_title_in_export():
+    from pseudonimizzatore_legale import __version__
+
+    wheel = f"pseudonimizzatore_legale-{__version__}-py3-none-any.whl"
+    assert (Path(__file__).parent / "vendor" / wheel).is_file()
+    text = "Giudice Di Pace di Roma e avv. Di Pace"
+    result = json.loads(review(text, options_json=json.dumps({"keep_roles": []})))
+    assert result["output"] == "Giudice Di Pace di Roma e avv. Nominativo_1"
+    assert result["second_pass_status"] == "disabled"
